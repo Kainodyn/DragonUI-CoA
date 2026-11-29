@@ -549,6 +549,17 @@ behaviors.NameplateConflict = function(addonName, addonInfo)
     -- Only show if DragonUI nameplates module is enabled
     if not addon:IsModuleEnabled("nameplates") then return end
 
+    -- NamdalWow: CoA's own nameplates (useNewNamePlates) vs DragonUI's are settled without asking: DragonUI's win.
+    -- The CVar is saved in Config.wtf, so this reloads the UI once; to use CoA's plates, turn DragonUI's off in its options.
+    if addonName == "ascension_nameplates" then
+        if state._nameplateConflictShown then return end
+        state._nameplateConflictShown = true
+        SetCVar("useNewNamePlates", "0")
+        DEFAULT_CHAT_FRAME:AddMessage("|cFF00CCFFDragonUI|r: " .. L["Using DragonUI nameplates (Conquest of Azeroth nameplates turned off). Reloading the interface..."])
+        DelayedCall(ReloadUI, 2)   -- not while addons are still loading
+        return
+    end
+
     -- Check if user has dismissed this warning permanently
     local compatCfg = GetCompatibilityConfig()
     if compatCfg and compatCfg.ignoreNameplateConflict then return end

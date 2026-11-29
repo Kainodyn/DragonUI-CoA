@@ -270,6 +270,7 @@ L["Disable Both"] = true
 
 -- Nameplate conflict detection
 L["DragonUI - Nameplate Conflict"] = true
+L["Using DragonUI nameplates (Conquest of Azeroth nameplates turned off). Reloading the interface..."] = true
 L["The addon |cFFFFFF00%s|r provides nameplate functionality which conflicts with DragonUI Nameplates."] = true
 L["Select which nameplate system to keep:"] = true
 L["DragonUI Nameplates"] = true
