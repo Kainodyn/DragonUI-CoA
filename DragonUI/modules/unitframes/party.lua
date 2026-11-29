@@ -1089,9 +1089,30 @@ local function RefreshPartyPreviewTexts()
 end
 addon.TextSystem.RegisterPreviewUpdater("party", RefreshPartyPreviewTexts)
 
+-- NamdalWow: the hover frames are secure (SecureUnitButtonTemplate) and get SetAttribute, which is blocked in combat.
+-- A party member who joins mid-fight (bots do) got its texts made in combat -> "DragonUI prevented the call of the
+-- secure function '<unnamed>:SetAttribute()'". In combat they wait until it ends.
+local pendingHoverFrames = {}
+local hoverFramesWaiter
+
 -- Create invisible hover frames for independent health/mana text display
 local function CreateHoverFrames(frame, frameIndex)
     if not frame or frame.DragonUI_HoverFrames then return end
+    if InCombatLockdown() then
+        pendingHoverFrames[frame] = frameIndex
+        if not hoverFramesWaiter then
+            hoverFramesWaiter = CreateFrame("Frame")
+            hoverFramesWaiter:SetScript("OnEvent", function(waiter)
+                waiter:UnregisterEvent("PLAYER_REGEN_ENABLED")
+                for pending, index in pairs(pendingHoverFrames) do
+                    pendingHoverFrames[pending] = nil
+                    CreateHoverFrames(pending, index)
+                end
+            end)
+        end
+        hoverFramesWaiter:RegisterEvent("PLAYER_REGEN_ENABLED")
+        return
+    end
     
     local healthBar = EnsureDragonHealthBar(frame) or _G[frame:GetName() .. 'HealthBar']
     local manaBar = EnsureDragonManaBar(frame) or _G[frame:GetName() .. 'ManaBar']
