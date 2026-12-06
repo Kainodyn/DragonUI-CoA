@@ -210,7 +210,8 @@ local petHeld, pickedIndex, pickedBook = false, nil, nil
 -- The pet grid events, not the cursor type, vouch for a pet ability on the cursor.
 local function heldSpell()
     local kind, index, book = GetCursorInfo()
-    if kind == "spell" and index then return index, book or "spell" end
+    -- Wildcard learns and unlearns spells mid-drag; slot 0 or a removed slot is no spell
+    if kind == "spell" and index and index > 0 then return index, book or "spell" end
     if petHeld then return pickedBook == "pet" and pickedIndex or 0, "pet" end
 end
 
@@ -230,6 +231,7 @@ end
 local function resolve(a, b)
     local name, rank, index, book
     if b then
+        if b <= 0 then return nil end
         name, rank = GetSpellName(b, a)
         index, book = b, a
     elseif a then
@@ -321,8 +323,8 @@ local function dropTargets(index, book)
     if addon.ForEachExtrabarButton then
         addon.ForEachExtrabarButton(function(button) add(button:GetParent()) end)
     end
-    local name = GetSpellName(index, book)
-    if name and isTotem(name) then add(MultiCastActionBarFrame) end
+    local ok, name = pcall(GetSpellName, index, book)
+    if ok and name and isTotem(name) then add(MultiCastActionBarFrame) end
     return targets
 end
 

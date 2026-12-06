@@ -190,10 +190,21 @@ local function Add(list, entry)
     if entry then list[#list + 1] = entry end
 end
 
+-- Conquest of Azeroth Wildcard (Hero) has no talent points: talents are rolled.
+local function NoTalents()
+    if C_Player and C_Player.IsHero then
+        local ok, hero = pcall(C_Player.IsHero, C_Player)
+        if ok and hero then return true end
+    end
+    return select(2, UnitClass("player")) == "HERO"
+end
+
 local function AddFeatures(out, from, to)
     for level = from, to do
         for _, feature in ipairs(FEATURES[level] or EMPTY) do
-            Add(out, { kind = "feature", text = feature[1], icon = feature[2], level = level })
+            if not (feature[1] == TALENT_POINTS and NoTalents()) then
+                Add(out, { kind = "feature", text = feature[1], icon = feature[2], level = level })
+            end
         end
         if GLYPH_SLOT_AT[level] then
             Add(out, { kind = "feature", text = GLYPH_SLOT_AT[level], icon = ICON_GLYPHS, level = level })
@@ -1062,7 +1073,7 @@ eventFrame:SetScript("OnEvent", function(_, event, arg1, _, _, arg4)
         -- Some servers resend the current level after a loading screen.
         if not level or (shownLevel and level <= shownLevel) then return end
         shownLevel = level
-        local talents = tonumber(arg4) or 0
+        local talents = NoTalents() and 0 or (tonumber(arg4) or 0)
         local unlocks = Setting("show_unlocks") and BuildCharacterUnlocks(level, level, talents)
         if unlocks and Setting("chat_unlocks") then PrintToChat(nil, unlocks) end
         OnPlayerLevelUp(level, talents, unlocks)
@@ -1207,7 +1218,7 @@ function addon.TestLevelUpEnhance(level)
     level = tonumber(level)
     if not level or level < 1 or level > 80 then level = PreviewLevel() end
     level = floor(level)
-    local talents = level >= FIRST_TALENT_LEVEL and 1 or 0
+    local talents = (not NoTalents() and level >= FIRST_TALENT_LEVEL) and 1 or 0
     local request = CharacterRequest(level, talents)
     if Setting("show_unlocks") and Setting("chat_unlocks") then
         PrintToChat(nil, request.unlocks)
